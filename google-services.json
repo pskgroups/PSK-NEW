@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "640280377090",
+    "project_id": "psk-group",
+    "storage_bucket": "psk-group.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:640280377090:android:1b1cdf6b618edbbc38741b",
+        "android_client_info": {
+          "package_name": "com.pskgroup.com"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyBDJ3qAaQAx-_MiPc59lrXOdfUh6HjdNjo"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

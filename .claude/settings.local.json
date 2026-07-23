@@ -1,0 +1,31 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(grep -n '\"@/\\\\*\"\\\\|\"paths\"' tsconfig.json)",
+      "Bash(npx tsc *)",
+      "Bash(echo \"EXIT:$?\")",
+      "Read(//tmp/**)",
+      "Bash(grep -iE \"error|warn.*machine|warn.*rental|failed\" /tmp/expo-android.log | grep -iv \"sourcemap\\\\|deprecat\" | head; echo \"=== tail ===\"; tail -4 /tmp/expo-android.log; rm -rf /tmp/expo-android-check /tmp/expo-web-check)",
+      "Bash(node -e \"console.log\\(JSON.stringify\\(require\\('./package.json'\\).scripts,null,2\\)\\)\")",
+      "Bash(node -e \"const p=require\\('./package.json'\\);console.log\\('expo:',p.dependencies.expo\\);console.log\\('eas-cli:',\\(p.devDependencies&&p.devDependencies['eas-cli']\\)||'not in devDeps'\\)\")",
+      "Read(//c/Users/DELL/Desktop/**)",
+      "Bash(pandoc -t markdown \"Bug on 2.4a.docx\")",
+      "Bash(pandoc -t markdown \"C:/Users/DELL/Desktop/Bug on 2.4a.docx\")",
+      "Bash(echo \"=== EXIT: $? ===\")",
+      "Bash(unzip -qo 'C:/Users/DELL/Desktop/Bug on 2.4a.docx' -d C:/Users/DELL/AppData/Local/Temp/claude/F--RBGR-projects-pskappcode-pskgroup-apps-v2/2168eaf6-1c20-4649-87ae-3621269842ec/scratchpad/bugdoc/unpacked/)",
+      "Bash(cp C:/Users/DELL/AppData/Local/Temp/claude/F--RBGR-projects-pskappcode-pskgroup-apps-v2/2168eaf6-1c20-4649-87ae-3621269842ec/scratchpad/bugdoc/unpacked/word/media/*.jpeg C:/Users/DELL/AppData/Local/Temp/claude/F--RBGR-projects-pskappcode-pskgroup-apps-v2/2168eaf6-1c20-4649-87ae-3621269842ec/scratchpad/bugdoc/)",
+      "Bash(echo \"tsc exit $?\")",
+      "Bash(break)",
+      "Bash(echo \"exit $?\")",
+      "Bash(git check-ignore *)",
+      "Bash(git add *)",
+      "Bash(git commit -m '@ *)",
+      "Bash(git reset *)",
+      "Bash(git config *)",
+      "Bash(node scripts/generate-build-info.js)",
+      "Bash(ls -la \"/c/Users/DELL/Downloads/Inter Project Request 1.xls\" \"/c/Users/DELL/Downloads/Inter Project Receipt.xls\" \"/c/Users/DELL/Downloads/Inter Project issues 1.xls\" \"/c/Users/DELL/Downloads/Inter Project Request.xls\" \"/c/Users/DELL/Downloads/New Develop/New Develop/Site to Site Transfer/Table_List.xlsx\" 2>&1)",
+      "Bash(python -)",
+      "Bash(pip install *)"
+    ]
+  }
+}

@@ -1,0 +1,42 @@
+{
+  "cli": {
+    "version": ">= 16.28.0",
+    "appVersionSource": "remote"
+  },
+  "build": {
+    "development": {
+      "developmentClient": true,
+      "distribution": "internal",
+      "env": {
+        "EXPO_PUBLIC_API_BASE_URL": "https://mobdev.techsigaram.com/api/dev",
+        "EXPO_PUBLIC_API_POST_URL": "http://122.166.169.82:8081",
+        "EXPO_PUBLIC_API_VAHAN_URL": "https://bcs-app.auvitapps.com:9083",
+        "EXPO_ENV": "development"
+      }
+    },
+    "preview": {
+      "distribution": "internal",
+      "android": {
+        "buildType": "apk"
+      },
+      "env": {
+        "EXPO_PUBLIC_API_BASE_URL": "https://mobdev.techsigaram.com/api/dev",
+        "EXPO_PUBLIC_API_POST_URL": "http://122.166.169.82:8081",
+        "EXPO_PUBLIC_API_VAHAN_URL": "https://bcs-app.auvitapps.com:9083",
+        "EXPO_ENV": "development"
+      }
+    },
+    "production": {
+      "autoIncrement": true,
+      "env": {
+        "EXPO_PUBLIC_API_BASE_URL": "https://mobdev.techsigaram.com/api/dev",
+        "EXPO_PUBLIC_API_POST_URL": "http://122.166.169.82:8081",
+        "EXPO_PUBLIC_API_VAHAN_URL": "https://bcs-app.auvitapps.com:9083",
+        "EXPO_ENV": "development"
+      }
+    }
+  },
+  "submit": {
+    "production": {}
+  }
+}

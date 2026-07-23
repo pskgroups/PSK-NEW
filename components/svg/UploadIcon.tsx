@@ -1,0 +1,19 @@
+import React from 'react';
+import Svg, { Path, Line, Polyline } from 'react-native-svg';
+
+interface UploadIconProps {
+  width?: number;
+  height?: number;
+  color?: string;
+}
+
+export default function UploadIcon({ width = 24, height = 24, color = '#000000' }: UploadIconProps) {
+  return (
+    <Svg width={width} height={height} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+      <Path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+      <Polyline points="17 8 12 3 7 8" />
+      <Line x1="12" x2="12" y1="3" y2="15" />
+    </Svg>
+  );
+}
+

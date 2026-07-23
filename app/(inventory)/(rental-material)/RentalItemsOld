@@ -1,0 +1,665 @@
+import {
+    ArrowLeftIcon,
+    ChevronDownIcon,
+    PackageIcon,
+    SearchIcon,
+    XIcon
+} from '@/components/svg';
+import { Card } from '@/components/ui/card';
+import { DropdownModal } from '@/components/ui/dropdown-modal';
+import { useUserContext } from '@/context/UserContext';
+import { selectByKey } from '@/services/sqlitedb/db';
+import { refundAmount } from '@/utils/currency'
+import { useEffect, useRef, useState, useMemo } from 'react';
+import { ActivityIndicator, Animated, BackHandler, FlatList, StyleSheet, Text, TextInput, TouchableOpacity, View, ScrollView } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useRouter } from 'expo-router';
+
+
+interface Project {
+    projectmastid: string;
+    projid: string;
+}
+
+interface RentalItem {
+    id: string;
+    itemid: string;
+    partyid: string;
+    sitecode: string;
+    contractor: string;
+    associatename: string;
+    locid1: string;
+    recqty: number;
+    recval: number;
+    issqty: number;
+    issval: number;
+    clqty: number;
+    clval: number;
+    projid: string;
+    mobile: string;
+    rentaltype: string;
+}
+
+export default function RentalItemsOld() {
+    const router = useRouter();
+    const insets = useSafeAreaInsets();
+    const { user } = useUserContext();
+
+    // Filter states
+    const [selectedProjectId, setSelectedProjectId] = useState<string>('');
+    const [showProjectPicker, setShowProjectPicker] = useState(false);
+    const [searchQuery, setSearchQuery] = useState('');
+
+    // Data and pagination state
+    const [items, setItems] = useState<RentalItem[]>([]);
+    const [filteredItems, setFilteredItems] = useState<RentalItem[]>([]);
+    const [isLoading, setIsLoading] = useState(false);
+    const [isLoadingMore, setIsLoadingMore] = useState(false);
+    const [page, setPage] = useState(1);
+    const [hasMore, setHasMore] = useState(true);
+    const PAGE_SIZE = 10;
+
+    // Skeleton animation
+    const shimmerAnim = useRef(new Animated.Value(0)).current;
+
+    // Load projects for filter
+    const projects: Project[] = selectByKey('select_rental_projid_filter', [
+        user?.mailid,
+        user?.rolename,
+        user?.rolename,
+        user?.mailid
+    ]) as Project[];
+
+    useEffect(() => {
+        const backAction = () => {
+            if (router.canGoBack()) {
+                router.back();
+                return true; // prevent default behavior
+            }
+            return false;
+        };
+
+        const backHandler = BackHandler.addEventListener(
+            "hardwareBackPress",
+            backAction
+        );
+
+        return () => backHandler.remove();
+    }, []);
+
+    useEffect(() => {
+        if (isLoading) {
+            const shimmer = Animated.loop(
+                Animated.sequence([
+                    Animated.timing(shimmerAnim, {
+                        toValue: 1,
+                        duration: 1000,
+                        useNativeDriver: true,
+                    }),
+                    Animated.timing(shimmerAnim, {
+                        toValue: 0,
+                        duration: 1000,
+                        useNativeDriver: true,
+                    }),
+                ])
+            );
+            shimmer.start();
+            return () => shimmer.stop();
+        }
+    }, [isLoading, shimmerAnim]);
+
+    // Load items data when project filter changes
+    useEffect(() => {
+        if (selectedProjectId && user?.mailid && user?.rolename) {
+            loadItems(1, true);
+        } else {
+            setItems([]);
+            setFilteredItems([]);
+            setPage(1);
+            setHasMore(true);
+        }
+    }, [selectedProjectId, user?.mailid, user?.rolename]);
+
+    // Filter items based on search query
+    useEffect(() => {
+        if (searchQuery.trim()) {
+            const filtered = items.filter(item => {
+                const searchLower = searchQuery.toLowerCase();
+                return (
+                    item.itemid?.toLowerCase().includes(searchLower) ||
+                    item.partyid?.toLowerCase().includes(searchLower) ||
+                    item.sitecode?.toLowerCase().includes(searchLower) ||
+                    item.associatename?.toLowerCase().includes(searchLower) ||
+                    item.projid?.toLowerCase().includes(searchLower)
+                );
+            });
+            setFilteredItems(filtered);
+        } else {
+            setFilteredItems(items);
+        }
+    }, [searchQuery, items]);
+
+    const loadItems = (currentPage: number, reset: boolean = false) => {
+        if (!user?.mailid || !user?.rolename || !selectedProjectId) {
+            return;
+        }
+
+        if (reset) {
+            setIsLoading(true);
+            setPage(1);
+        } else {
+            setIsLoadingMore(true);
+        }
+
+        setTimeout(() => {
+            try {
+                const offset = (currentPage - 1) * PAGE_SIZE;
+                const loadedItems = selectByKey('select_rental_items_list', [
+                    user.mailid,
+                    user.rolename,
+                    user.rolename,
+                    user.mailid,
+                    selectedProjectId,
+                    PAGE_SIZE,
+                    offset
+                ]) as RentalItem[];
+
+                if (reset) {
+                    setItems(loadedItems || []);
+                } else {
+                    setItems(prev => [...prev, ...(loadedItems || [])]);
+                }
+
+                setHasMore((loadedItems || []).length === PAGE_SIZE);
+                setPage(currentPage);
+            } catch (error) {
+                console.error('Error loading rental items:', error);
+                if (reset) {
+                    setItems([]);
+                }
+                setHasMore(false);
+            } finally {
+                if (reset) {
+                    setIsLoading(false);
+                } else {
+                    setIsLoadingMore(false);
+                }
+            }
+        }, 0);
+    };
+
+    const loadMore = () => {
+        if (!hasMore || isLoadingMore || isLoading || !selectedProjectId) {
+            return;
+        }
+        loadItems(page + 1, false);
+    };
+
+    // Get items count for display
+    const itemsCount = filteredItems.length;
+    // When searching, show all filtered items. Otherwise, show paginated items
+    const displayItems = searchQuery.trim()
+        ? filteredItems
+        : filteredItems.slice(0, page * PAGE_SIZE);
+
+    return (
+        <View style= { styles.container } >
+        {/* Header */ }
+        < View style = { styles.header } >
+            <View style={ styles.headerTop }>
+                <TouchableOpacity onPress={ () => router.back() } style = { styles.backButton } >
+                    <ArrowLeftIcon color="#FFFFFF" width = { 24} height = { 24} />
+                        </TouchableOpacity>
+                        < View style = { styles.headerTextContainer } >
+                            <Text style={ styles.headerTitle }>
+                                {/* Rental Items {itemsCount > 0 && `(${itemsCount})`} */ }
+              Rental Items List
+        </Text>
+        </View>
+        </View>
+
+    {/* Project Filter */ }
+    <View style={ styles.filterContainer }>
+        <TouchableOpacity
+            style={ styles.filterButton }
+    onPress = {() => setShowProjectPicker(true)
+}
+activeOpacity = { 0.7}
+    >
+    <Text style={ styles.filterButtonText } numberOfLines = { 1} >
+        { projects.find(p => p.projectmastid === selectedProjectId)?.projid || 'Select Project' }
+        </Text>
+{
+    selectedProjectId ? (
+        <TouchableOpacity
+                onPress= {(e) => {
+        e.stopPropagation();
+        setSelectedProjectId('');
+    }
+}
+style = { styles.filterClearButton }
+activeOpacity = { 0.7}
+    >
+    <XIcon color="#FFFFFF" width = { 16} height = { 16} />
+        </TouchableOpacity>
+            ) : (
+    <ChevronDownIcon width= { 18} height = { 18} color = "rgba(255, 255, 255, 0.8)" />
+            )}
+</TouchableOpacity>
+    </View>
+
+{/* Search Bar */ }
+<View style={ styles.searchContainer }>
+    <View style={ styles.searchIconContainer }>
+        <SearchIcon color="#6B7280" width = { 20} height = { 20} />
+            </View>
+            < TextInput
+style = { styles.searchInput }
+placeholder = "Search by item, party, site, contractor..."
+placeholderTextColor = "#9CA3AF"
+value = { searchQuery }
+onChangeText = { setSearchQuery }
+autoCapitalize = "none"
+autoCorrect = { false}
+    />
+{
+    searchQuery.length > 0 && (
+        <TouchableOpacity
+              onPress={ () => setSearchQuery('') }
+style = { styles.searchClearButton }
+    >
+    <XIcon color="#6B7280" width = { 18} height = { 18} />
+        </TouchableOpacity>
+          )}
+</View>
+    </View>
+
+    < View style = { styles.content } >
+        {!selectedProjectId ? (
+            <View style= { styles.emptyContainer } >
+            <PackageIcon color="#004880" width = { 72} height = { 72} />
+                <Text style={ styles.emptyTitle }> No Project Selected </Text>
+                    < Text style = { styles.emptyText } > Please select a project from the filter above to view rental items </Text>
+                        </View>
+        ) : isLoading && page === 1 ? (
+    <FlatList
+            data= { Array(5).fill(null) }
+            keyExtractor = {(item, index) => `skeleton-${index}`}
+renderItem = {() => {
+    const opacity = shimmerAnim.interpolate({
+        inputRange: [0, 1],
+        outputRange: [0.3, 0.7],
+    });
+
+    return (
+        <Card style= { styles.itemCard } >
+        <View style={ styles.itemCardContent }>
+            <View style={ styles.itemCardLeft }>
+                {/* Item Name Skeleton */ }
+                < Animated.View style = { [styles.skeletonText, { width: '60%', height: 20, opacity, marginBottom: 8 }]} />
+
+                    {/* Supplier Skeleton */ }
+                    < Animated.View style = { [styles.skeletonText, { width: '50%', height: 16, opacity, marginBottom: 4 }]} />
+
+                        {/* Site Code Skeleton */ }
+                        < Animated.View style = { [styles.skeletonText, { width: '40%', height: 16, opacity, marginBottom: 8 }]} />
+
+                            {/* Quantity Row Skeleton */ }
+                            < View style = { styles.quantityRow } >
+                                <Animated.View style={ [styles.skeletonText, { flex: 1, height: 40, opacity, marginRight: 6 }] } />
+                                    < Animated.View style = { [styles.skeletonText, { flex: 1, height: 40, opacity, marginRight: 6 }]} />
+                                        <Animated.View style={ [styles.skeletonText, { flex: 1, height: 40, opacity }] } />
+                                            </View>
+
+    {/* Value Row Skeleton */ }
+    <View style={ styles.valueRow }>
+        <Animated.View style={ [styles.skeletonText, { flex: 1, height: 40, opacity, marginRight: 6 }] } />
+            < Animated.View style = { [styles.skeletonText, { flex: 1, height: 40, opacity, marginRight: 6 }]} />
+                <Animated.View style={ [styles.skeletonText, { flex: 1, height: 40, opacity }] } />
+                    </View>
+                    </View>
+                    </View>
+                    </Card>
+              );
+}}
+contentContainerStyle = {{ paddingBottom: insets.bottom, gap: 8, padding: 8 }}
+showsVerticalScrollIndicator = { false}
+    />
+        ) : displayItems.length === 0 ? (
+    <View style= { styles.emptyContainer } >
+    <PackageIcon color="#004080" width = { 72} height = { 72} />
+        <Text style={ styles.emptyTitle }>
+            { searchQuery? 'No Items Found': 'No Rental Items' }
+            </Text>
+            < Text style = { styles.emptyText } >
+                { searchQuery? 'No items match your search criteria. Try adjusting your search terms.': 'No rental items found for the selected project.' }
+                </Text>
+                </View>
+        ) : (
+    <FlatList
+            data= { displayItems }
+keyExtractor = {(item) => item.id}
+renderItem = {({ item }) => {
+
+    return (
+        <Card style= { styles.itemCard } >
+        <View style={ styles.itemCardContent }>
+            <View style={ styles.itemCardLeft }>
+                {/* Rental Type */ }
+                < View style = { styles.itemRow } >
+                    <Text style={ styles.itemLabel }> Rental Type: </Text>
+                        < Text style = { styles.itemValue } > { item.rentaltype || 'Not Available' } </Text>
+                            </View>
+
+    {/* Item ID */ }
+    <View style={ styles.itemRow }>
+        <Text style={ styles.itemLabel }> Item Name: </Text>
+            < Text style = { styles.itemValue } > { item.itemid || 'Not Available' } </Text>
+                </View>
+
+    {/* Party ID */ }
+    <View style={ styles.itemRow }>
+        <Text style={ styles.itemLabel }> Supplier: </Text>
+            < Text style = { styles.itemValue } > { item.partyid || 'Not Available' } </Text>
+                </View>
+
+    {/* Mobile */ }
+    <View style={ styles.itemRow }>
+        <Text style={ styles.itemLabel }> Mobile: </Text>
+            < Text style = { styles.itemValue } > { item.mobile || 'Not Available' } </Text>
+                </View>
+
+    {/* Location */ }
+    <View style={ styles.itemRow }>
+        <Text style={ styles.itemLabel }> Location: </Text>
+            < Text style = { styles.itemValue } > { item.locid1 || 'Not Available' } </Text>
+                </View>
+
+    {/* Site Code */ }
+    <View style={ styles.itemRow }>
+        <Text style={ styles.itemLabel }> Site Code: </Text>
+            < Text style = { styles.itemValue } > { item.sitecode || 'Not Available' } </Text>
+                </View>
+
+    {/* Contractor */ }
+    {/* {item.contractor && (
+                        <View style={styles.itemRow}>
+                          <Text style={styles.itemLabel}>Contractor:</Text>
+                          <Text style={styles.itemValue}>{item.contractor}</Text>
+                        </View>
+                      )} */}
+
+    {/* Associate */ }
+    {
+        item.associatename && (
+            <View style={ styles.itemRow }>
+                <Text style={ styles.itemLabel }> Associate: </Text>
+                    < Text style = { styles.itemValue } > { item.associatename } </Text>
+                        </View>
+                      )
+    }
+
+    {/* Quantities */ }
+    <View style={ styles.quantityRow }>
+        <View style={ styles.quantityItem }>
+            <Text style={ styles.quantityLabel }> Received Qty </Text>
+                < Text style = { styles.quantityValue } > { item.recqty || '0' } </Text>
+                    </View>
+                    < View style = { styles.quantityItem } >
+                        <Text style={ styles.quantityLabel }> Issued Qty </Text>
+                            < Text style = { styles.quantityValue } > { item.issqty || '0' } </Text>
+                                </View>
+                                < View style = { styles.quantityItem } >
+                                    <Text style={ styles.quantityLabel }> Closing Qty </Text>
+                                        < Text style = { styles.quantityValue } > { item.clqty || '0' } </Text>
+                                            </View>
+                                            </View>
+
+    {/* Values */ }
+    {/* <View style={styles.valueRow}>
+                        <View style={styles.valueItem}>
+                          <Text style={styles.valueLabel}>Received Value</Text>
+                          <Text style={styles.valueValue}>{refundAmount(item.recval ?? 0.00) || '0.00'}</Text>
+                        </View>
+                        <View style={styles.valueItem}>
+                          <Text style={styles.valueLabel}>Issued Value</Text>
+                          <Text style={styles.valueValue}>{refundAmount(item.issval ?? 0.00) || '0.00'}</Text>
+                        </View>
+                        <View style={styles.valueItem}>
+                          <Text style={styles.valueLabel}>Closing Value</Text>
+                          <Text style={styles.valueValue}>{refundAmount(item.clval ?? 0.00) || '0.00'}</Text>
+                        </View>
+                      </View> */}
+    </View>
+        </View>
+        </Card>
+              );
+}}
+ListFooterComponent = {
+    isLoadingMore?(
+                <View style = { styles.loadingMoreContainer } >
+            <ActivityIndicator size="small" color = "#004080" />
+                <Text style={ styles.loadingMoreText
+} > Loading more items...</Text>
+    </View>
+              ) : null
+            }
+onEndReached = {() => {
+    if (!isLoadingMore && hasMore && selectedProjectId && !searchQuery.trim()) {
+        loadMore();
+    }
+}}
+onEndReachedThreshold = { 0.5}
+contentContainerStyle = {{ paddingBottom: insets.bottom, gap: 8, padding: 8 }}
+showsVerticalScrollIndicator = { false}
+    />
+        )}
+</View>
+
+{/* Project Filter Modal */ }
+<DropdownModal
+        visible={ showProjectPicker }
+onClose = {() => setShowProjectPicker(false)}
+items = { projects.map(p => ({ id: p.projectmastid, label: p.projid, value: p.projectmastid })) }
+selectedValue = { selectedProjectId }
+onSelect = {(item) => {
+    if (item && typeof item === 'object' && 'value' in item) {
+        setSelectedProjectId(item.value as string);
+    }
+}}
+title = "Select Project"
+    />
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+    container: {
+        flex: 1,
+        backgroundColor: '#F9FAFB',
+    },
+    header: {
+        backgroundColor: '#004080',
+        padding: 8,
+    },
+    headerTop: {
+        flexDirection: 'row',
+        alignItems: 'center',
+        gap: 8,
+        marginBottom: 8,
+    },
+    backButton: {
+        padding: 4,
+    },
+    headerTextContainer: {
+        flex: 1,
+    },
+    headerTitle: {
+        fontSize: 17,
+        fontWeight: '600',
+        color: '#FFFFFF',
+    },
+    filterContainer: {
+        marginBottom: 8,
+    },
+    filterButton: {
+        flexDirection: 'row',
+        alignItems: 'center',
+        justifyContent: 'space-between',
+        backgroundColor: 'rgba(255, 255, 255, 0.1)',
+        borderWidth: 1,
+        borderColor: 'rgba(255, 255, 255, 0.2)',
+        borderRadius: 8,
+        padding: 10,
+        gap: 8,
+    },
+    filterButtonText: {
+        flex: 1,
+        fontSize: 14,
+        color: '#FFFFFF',
+        fontWeight: '500',
+    },
+    filterClearButton: {
+        padding: 2,
+    },
+    searchContainer: {
+        flexDirection: 'row',
+        alignItems: 'center',
+        backgroundColor: '#FFFFFF',
+        borderWidth: 1,
+        borderColor: 'rgba(255, 255, 255, 0.3)',
+        borderRadius: 8,
+        paddingHorizontal: 6,
+        paddingVertical: 7,
+    },
+    searchIconContainer: {
+        marginRight: 8,
+    },
+    searchInput: {
+        flex: 1,
+        fontSize: 14,
+        color: '#1F2937',
+        padding: 0,
+    },
+    searchClearButton: {
+        marginLeft: 8,
+        padding: 4,
+    },
+    content: {
+        flex: 1,
+    },
+    loadingContainer: {
+        flex: 1,
+        padding: 32,
+        alignItems: 'center',
+        justifyContent: 'center',
+    },
+    loadingText: {
+        marginTop: 16,
+        fontSize: 16,
+        color: '#6B7280',
+        fontWeight: '500',
+    },
+    loadingMoreContainer: {
+        paddingVertical: 20,
+        alignItems: 'center',
+        justifyContent: 'center',
+    },
+    loadingMoreText: {
+        marginTop: 8,
+        fontSize: 14,
+        color: '#6B7280',
+    },
+    emptyContainer: {
+        flex: 1,
+        padding: 32,
+        alignItems: 'center',
+        justifyContent: 'center',
+    },
+    emptyTitle: {
+        fontSize: 20,
+        color: '#1F2937',
+        fontWeight: '600',
+        marginTop: 16,
+        textAlign: 'center',
+    },
+    emptyText: {
+        fontSize: 14,
+        color: '#6B7280',
+        fontWeight: '400',
+        marginTop: 8,
+        textAlign: 'center',
+        lineHeight: 20,
+    },
+    itemCard: {
+        padding: 12,
+    },
+    itemCardContent: {
+        flexDirection: 'row',
+        justifyContent: 'space-between',
+    },
+    itemCardLeft: {
+        flex: 1,
+        gap: 8,
+    },
+    itemRow: {
+        flexDirection: 'row',
+        alignItems: 'center',
+        gap: 8,
+    },
+    itemLabel: {
+        fontSize: 13,
+        color: '#6B7280',
+        fontWeight: '500',
+        minWidth: 50,
+    },
+    itemValue: {
+        fontSize: 13,
+        color: '#1F2937',
+        fontWeight: '600',
+        flex: 1,
+    },
+    quantityRow: {
+        flexDirection: 'row',
+        gap: 12,
+        marginTop: 4,
+        paddingTop: 8,
+        borderTopWidth: 1,
+        borderTopColor: '#E5E7EB',
+    },
+    quantityItem: {
+        flex: 1,
+    },
+    quantityLabel: {
+        fontSize: 11,
+        color: '#6B7280',
+        marginBottom: 4,
+    },
+    quantityValue: {
+        fontSize: 14,
+        color: '#1F2937',
+        fontWeight: '600',
+    },
+    valueRow: {
+        flexDirection: 'row',
+        gap: 12,
+        marginTop: 4,
+    },
+    valueItem: {
+        flex: 1,
+    },
+    valueLabel: {
+        fontSize: 11,
+        color: '#6B7280',
+        marginBottom: 4,
+    },
+    valueValue: {
+        fontSize: 14,
+        color: '#059669',
+        fontWeight: '600',
+    },
+    skeletonText: {
+        backgroundColor: '#E5E7EB',
+        borderRadius: 4,
+    },
+});

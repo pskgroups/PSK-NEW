@@ -1,0 +1,19 @@
+# API Configuration
+# Copy this file to .env and fill in your values
+
+# JSONPlaceholder API for testing/development
+# Development Environment
+EXPO_PUBLIC_API_BASE_URL=https://mobdev.techsigaram.com/api/dev
+EXPO_PUBLIC_API_POST_URL=http://122.166.169.82:8081
+EXPO_PUBLIC_API_VAHAN_URL=https://bcs-app.auvitapps.com:9083
+EXPO_ENV=development
+
+# Production Environment
+# EXPO_PUBLIC_API_BASE_URL=https://mobdev.techsigaram.com/api
+# EXPO_PUBLIC_API_POST_URL=https://pskerp.auvitapps.com:32447
+# EXPO_PUBLIC_API_VAHAN_URL=https://bcs-app.auvitapps.com:9083
+#EXPO_ENV=production
+
+
+# Production API (uncomment and set when ready)
+# EXPO_PUBLIC_API_BASE_URL=https://api.yourproductionserver.com

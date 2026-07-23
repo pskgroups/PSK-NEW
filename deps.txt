@@ -1,0 +1,37 @@
+55: interface ApprovedBudget {
+77: const approvedBudgets: ApprovedBudget[] = [
+447: const getApprovedBudget = useMemo(() => {
+450: return approvedBudgets.find(
+458: const approvedBudget = getApprovedBudget;
+965: {approvedBudget && (
+966: <View style={styles.approvedBudgetCard}>
+967: <View style={styles.approvedBudgetHeader}>
+969: <Text style={styles.approvedBudgetTitle}>
+973: <View style={styles.approvedBudgetBody}>
+974: <View style={styles.approvedBudgetRow}>
+975: <Text style={styles.approvedBudgetLabel}>Budget ID:</Text>
+976: <Text style={styles.approvedBudgetValue}>
+977: {approvedBudget.budgetId}
+980: <View style={styles.approvedBudgetRow}>
+981: <Text style={styles.approvedBudgetLabel}>Available Balance:</Text>
+982: <Text style={[styles.approvedBudgetValue, { color: '#15803d' }]}>
+985: approvedBudget.approvedAmount - approvedBudget.spentAmount
+1496: {approvedBudget && (
+1516: ₹{approvedBudget.approvedAmount.toLocaleString('en-IN')}
+1522: ₹{approvedBudget.spentAmount.toLocaleString('en-IN')}
+1537: approvedBudget.approvedAmount - approvedBudget.spentAmount
+1542: ((approvedBudget.approvedAmount - approvedBudget.spentAmount) /
+1543: approvedBudget.approvedAmount) *
+1553: <Text style={styles.budgetFooterValue}>{approvedBudget.budgetId}</Text>
+1557: <Text style={styles.budgetFooterValue}>{approvedBudget.approvedBy}</Text>
+1562: {approvedBudget.validUntil}
+1574: !approvedBudget && (
+1599: {approvedBudget &&
+1602: approvedBudget.approvedAmount - approvedBudget.spentAmount && (
+2744: approvedBudgetCard: {
+2752: approvedBudgetHeader: {
+2758: approvedBudgetTitle: {
+2763: approvedBudgetBody: {
+2766: approvedBudgetRow: {
+2772: approvedBudgetLabel: {
+2776: approvedBudgetValue: {
